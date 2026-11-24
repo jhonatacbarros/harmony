@@ -5,7 +5,7 @@ import { SettingsCard } from './components/SettingsCard';
 import { StreamControls } from './components/StreamControls';
 import { ConnectionInfo } from './components/ConnectionInfo';
 import { useWebRTC } from './hooks/useWebRTC';
-import { StreamSettings, SessionInfo, resolveBitrateMbps } from './types';
+import { StreamSettings, SessionInfo, resolveBitrateMbps, DISCORD_SOURCE } from './types';
 import { HelpCircle, Gamepad2 } from 'lucide-react';
 
 // Safe Tauri invoke helper
@@ -27,7 +27,7 @@ export function App() {
     fps: 60,
     enableAudio: true,
     enableMic: false,
-    isolateDiscord: true,
+    excludedSources: [DISCORD_SOURCE],
     gameVolume: 1.0,
     micVolume: 1.0,
     port: 8080,
@@ -172,7 +172,7 @@ export function App() {
               <span>Dica para Transmissão de Jogos</span>
             </div>
             <p className="leading-relaxed text-[11px] text-zinc-400">
-              Com o <strong className="text-zinc-200">Modo Anti-Eco Discord</strong> ligado, a live leva todo o som do PC menos o Discord, então seus amigos não se ouvem. Para mandar só o jogo, escolha-o como app alvo.
+              A live leva todo o som do PC menos as <strong className="text-zinc-200">Fontes Silenciadas</strong>. O Discord já vem marcado, então seus amigos não se ouvem; marque também Spotify, navegador etc. Para mandar só o jogo, escolha-o como app alvo.
             </p>
             <div className="pt-1 flex items-center gap-1.5 text-[10px] text-zinc-500 font-mono">
               <HelpCircle className="h-3 w-3 text-zinc-600" />

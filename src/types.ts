@@ -14,7 +14,9 @@ export interface StreamSettings {
   fps: FrameRate;
   enableAudio: boolean;
   enableMic: boolean;
-  isolateDiscord: boolean;
+  // Executables kept out of the stream (lowercase, e.g. "spotify.exe"). Ignored when a
+  // target app is chosen. DISCORD_SOURCE covers every Discord client (Stable/PTB/Canary).
+  excludedSources: string[];
   targetProcessPid?: number;
   targetProcessName?: string;
   gameVolume: number; // 0.0 to 1.0
@@ -26,6 +28,12 @@ export interface StreamSettings {
   codecPreference?: CodecPreference;
   contentMode?: ContentMode;
 }
+
+// Pre-selected exclusion so call voices never echo back to friends watching
+export const DISCORD_SOURCE = 'discord.exe';
+
+// Variants that DISCORD_SOURCE already covers, hidden from the app list
+export const DISCORD_EXECUTABLES = ['discord.exe', 'discordptb.exe', 'discordcanary.exe'];
 
 // motion: games/video (keep fps, drop resolution); detail: desktop/text (the inverse)
 export type ContentMode = 'motion' | 'detail';

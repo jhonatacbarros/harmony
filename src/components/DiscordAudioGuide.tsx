@@ -39,11 +39,11 @@ export const DiscordAudioGuide: FC<DiscordAudioGuideProps> = ({ isOpen, onClose 
           <div className="rounded-2xl bg-surface-300/90 p-4 border border-white/[0.06] space-y-2">
             <div className="flex items-center gap-2 font-semibold text-zinc-100">
               <Monitor className="h-4 w-4 text-emerald-400" />
-              <span>Método 1: Modo Anti-Eco Discord (Automático)</span>
+              <span>Método 1: Fontes Silenciadas (Automático)</span>
             </div>
             <ol className="space-y-1.5 pl-5 list-decimal text-[11px] text-zinc-400 leading-relaxed">
-              <li>Deixe o <strong className="text-zinc-200">Modo Anti-Eco Discord</strong> ligado e o app alvo em "Sistema".</li>
-              <li>O Harmony transmite todo o som do PC <strong className="text-zinc-100">exceto o Discord</strong>, igual ao próprio Discord faz.</li>
+              <li>Deixe o <strong className="text-zinc-200">Discord</strong> marcado em <strong className="text-zinc-200">Fontes Silenciadas</strong> (já vem marcado) e o app alvo em "Sistema".</li>
+              <li>O Harmony transmite todo o som do PC <strong className="text-zinc-100">exceto o Discord</strong> e os outros apps marcados, igual ao próprio Discord faz.</li>
               <li>Abra o Discord <strong className="text-zinc-200">antes</strong> de iniciar a transmissão. Requer Windows 10 (2004) ou 11.</li>
               <li>Não assista à própria live com som neste PC: o som dela entra de volta na transmissão e vira eco.</li>
             </ol>
