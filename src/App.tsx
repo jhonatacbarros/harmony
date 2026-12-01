@@ -67,6 +67,14 @@ export function App() {
       // 1. Tell Tauri Rust backend to start HTTP & WebSocket signaling server.
       // Invoked directly (not via tauriInvoke) so a failure like a busy port reaches the UI.
       setStartError(null);
+      // The dev UI on localhost:1420 also opens in a plain browser, where there is no
+      // Rust backend to call: say so instead of surfacing a TypeError from invoke().
+      if (!('__TAURI_INTERNALS__' in window)) {
+        setStartError(
+          'Esta página está aberta num navegador comum. A transmissão só funciona na janela do aplicativo Harmony (aberta pelo "npm run tauri dev" ou pelo .exe).'
+        );
+        return;
+      }
       let session: SessionInfo;
       try {
         const { invoke } = await import('@tauri-apps/api/core');
