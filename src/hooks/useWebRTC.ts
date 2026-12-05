@@ -319,25 +319,29 @@ export function useWebRTC(settings: StreamSettings) {
       const height = settings.quality === '1080p' ? 1080 : 720;
 
       // Native WASAPI Process Loopback: INCLUDE the chosen app, or (default) the whole
-      // system EXCLUDING Discord, like Discord itself does, so call voices never leak.
-      // Without a target and with isolation off, or where native capture is unavailable
-      // (non-Windows, Windows < 10 2004), fall back to the browser's system loopback.
+      // system EXCLUDING the silenced sources (Discord pre-selected, like Discord itself
+      // does), so call voices never leak. With nothing silenced, or where native capture
+      // is unavailable (non-Windows, Windows < 10 2004), fall back to the browser's
+      // system loopback.
       const targetPid = settings.targetProcessPid;
       let shouldUseNativeProcessAudio = false;
       if (settings.enableAudio) {
         if (typeof targetPid === 'number') {
           await tauriInvokeStrict('start_native_audio_capture', { targetPid });
           shouldUseNativeProcessAudio = true;
-        } else if (settings.isolateDiscord) {
+        } else if (settings.excludedSources.length > 0) {
           try {
             setAudioWarning(
-              await tauriInvokeStrict<string | null>('start_native_audio_capture', { targetPid: null })
+              await tauriInvokeStrict<string | null>('start_native_audio_capture', {
+                targetPid: null,
+                excluded: settings.excludedSources,
+              })
             );
             shouldUseNativeProcessAudio = true;
           } catch (err) {
             console.warn('Native exclude capture unavailable, using system loopback:', err);
             setAudioWarning(
-              'Anti-Eco indisponível (requer Windows 10 2004+): transmitindo todo o som do sistema, a call do Discord pode vazar na live.'
+              'Fontes silenciadas indisponíveis (requer Windows 10 2004+): transmitindo todo o som do sistema, a call do Discord pode vazar na live.'
             );
           }
         }

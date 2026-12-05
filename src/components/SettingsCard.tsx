@@ -1,6 +1,6 @@
 import { useState, useEffect, type FC } from 'react';
 import { Sliders, Volume2, Mic, Lock, Globe, Server, Cpu, Zap, VolumeX, HelpCircle, RefreshCw, Gamepad2, Gauge, Sparkles, MonitorSmartphone } from 'lucide-react';
-import { StreamSettings, StreamStatus, AppProcess, autoBitrateMbps, resolveBitrateMbps } from '../types';
+import { StreamSettings, StreamStatus, AppProcess, autoBitrateMbps, resolveBitrateMbps, DISCORD_SOURCE, DISCORD_EXECUTABLES } from '../types';
 import { DiscordAudioGuide } from './DiscordAudioGuide';
 
 interface SettingsCardProps {
@@ -32,7 +32,35 @@ export const SettingsCard: FC<SettingsCardProps> = ({
   const [isLoadingProcesses, setIsLoadingProcesses] = useState(false);
   const isStreaming = status === 'live' || status === 'paused';
   const hasTargetApp = typeof settings.targetProcessPid === 'number';
-  const antiEcoOn = settings.isolateDiscord && !hasTargetApp;
+  const exclusionLocked = isStreaming || hasTargetApp;
+
+  // Discord first (pre-selected anti-echo), then open apps, then silenced apps that
+  // aren't running right now so they can still be unchecked.
+  const excludedSet = new Set(settings.excludedSources);
+  const sourceOptions: { key: string; label: string; hint?: string }[] = [
+    { key: DISCORD_SOURCE, label: 'Discord', hint: 'anti-eco da call' },
+  ];
+  const seen = new Set([DISCORD_SOURCE]);
+  for (const proc of processes) {
+    const key = proc.name.toLowerCase();
+    if (DISCORD_EXECUTABLES.includes(key) || seen.has(key)) continue;
+    seen.add(key);
+    sourceOptions.push({ key, label: proc.display_name });
+  }
+  for (const key of settings.excludedSources) {
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sourceOptions.push({ key, label: key.replace(/\.exe$/i, ''), hint: 'fechado' });
+  }
+
+  const toggleExcluded = (key: string) => {
+    updateSetting(
+      'excludedSources',
+      excludedSet.has(key)
+        ? settings.excludedSources.filter((k) => k !== key)
+        : [...settings.excludedSources, key]
+    );
+  };
 
   const updateSetting = <K extends keyof StreamSettings>(
     key: K,
@@ -442,52 +470,78 @@ export const SettingsCard: FC<SettingsCardProps> = ({
             </div>
           )}
 
-          {/* Modo Anti-Eco Discord (sem efeito com app alvo: só aquele app já é capturado) */}
+          {/* Fontes Silenciadas (sem efeito com app alvo: só aquele app já é capturado) */}
           <div
-            className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-              antiEcoOn
-                ? 'border-zinc-500/50 bg-zinc-800/80 text-zinc-100'
-                : 'border-white/[0.06] bg-surface-300/40 text-zinc-500'
+            className={`p-3 rounded-xl border transition-all space-y-2.5 ${
+              hasTargetApp
+                ? 'border-white/[0.06] bg-surface-300/40 text-zinc-500'
+                : 'border-zinc-500/50 bg-zinc-800/80 text-zinc-100'
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <div className={`p-1.5 rounded-lg ${antiEcoOn ? 'bg-zinc-700 text-zinc-200' : 'bg-zinc-800 text-zinc-500'}`}>
-                <VolumeX className="h-4 w-4" />
-              </div>
-              <div className="text-left">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-white">Modo Anti-Eco Discord</span>
-                  <button
-                    type="button"
-                    onClick={() => setIsGuideOpen(true)}
-                    className="text-zinc-400 hover:text-zinc-200 transition-colors p-0.5"
-                    title="Ver como funciona e como isolar o áudio do jogo"
-                  >
-                    <HelpCircle className="h-3.5 w-3.5" />
-                  </button>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className={`p-1.5 rounded-lg ${hasTargetApp ? 'bg-zinc-800 text-zinc-500' : 'bg-zinc-700 text-zinc-200'}`}>
+                  <VolumeX className="h-4 w-4" />
                 </div>
-                <div className="text-[10px] text-zinc-400">
-                  {hasTargetApp
-                    ? 'Sem efeito: com app alvo só o som dele é transmitido'
-                    : 'Transmite todo o som do PC, menos o Discord (a call não vaza)'}
+                <div className="text-left">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-white">Fontes Silenciadas</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsGuideOpen(true)}
+                      className="text-zinc-400 hover:text-zinc-200 transition-colors p-0.5"
+                      title="Ver como funciona e como isolar o áudio do jogo"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="text-[10px] text-zinc-400">
+                    {hasTargetApp
+                      ? 'Sem efeito: com app alvo só o som dele é transmitido'
+                      : 'Você continua ouvindo, mas o som destes apps não vai para a live'}
+                  </div>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={fetchProcesses}
+                disabled={isLoadingProcesses || isStreaming}
+                className="text-[10px] text-zinc-400 hover:text-white flex items-center gap-1 transition-colors disabled:opacity-50"
+                title="Atualizar lista de apps abertos"
+              >
+                <RefreshCw className={`h-2.5 w-2.5 ${isLoadingProcesses ? 'animate-spin' : ''}`} />
+              </button>
             </div>
 
-            <button
-              type="button"
-              disabled={isStreaming || hasTargetApp}
-              onClick={() => updateSetting('isolateDiscord', !settings.isolateDiscord)}
-              className={`w-8 h-4.5 rounded-full transition-colors relative flex items-center px-0.5 ${
-                antiEcoOn ? 'bg-zinc-200' : 'bg-zinc-700'
-              } ${isStreaming || hasTargetApp ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              <div
-                className={`w-3.5 h-3.5 rounded-full transition-transform ${
-                  antiEcoOn ? 'bg-zinc-950 translate-x-3.5' : 'bg-zinc-400 translate-x-0'
-                }`}
-              />
-            </button>
+            <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
+              {sourceOptions.map((opt) => {
+                const checked = excludedSet.has(opt.key);
+                return (
+                  <label
+                    key={opt.key}
+                    className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11px] transition-colors ${
+                      exclusionLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-white/[0.04]'
+                    } ${checked ? 'text-zinc-100' : 'text-zinc-400'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={exclusionLocked}
+                      onChange={() => toggleExcluded(opt.key)}
+                      className="h-3.5 w-3.5 accent-zinc-200"
+                    />
+                    <span className="truncate">{opt.label}</span>
+                    {opt.hint && <span className="ml-auto text-[10px] text-zinc-500 shrink-0">{opt.hint}</span>}
+                  </label>
+                );
+              })}
+            </div>
+
+            {!hasTargetApp && settings.excludedSources.length === 0 && (
+              <div className="text-[10px] text-amber-400/90">
+                Nada silenciado: a call do Discord vai vazar na live.
+              </div>
+            )}
           </div>
         </div>
 

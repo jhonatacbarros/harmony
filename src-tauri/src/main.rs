@@ -33,10 +33,12 @@ async fn get_running_processes() -> Result<Vec<AppProcess>, String> {
 #[tauri::command]
 async fn start_native_audio_capture(
     target_pid: Option<u32>,
+    excluded: Option<Vec<String>>,
     state: State<'_, AppStateWrapper>,
 ) -> Result<Option<String>, String> {
     let loopback = Arc::clone(&state.server.audio_loopback);
-    tokio::task::spawn_blocking(move || loopback.start_capture(target_pid))
+    let excluded = excluded.unwrap_or_default();
+    tokio::task::spawn_blocking(move || loopback.start_capture(target_pid, excluded))
         .await
         .map_err(|e| format!("Falha ao iniciar captura de áudio: {}", e))?
 }
