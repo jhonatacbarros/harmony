@@ -602,8 +602,8 @@ const MIX_CHUNK_BYTES: usize = 960 * 2 * 4;
 /// Adds one float32 LE chunk into the mix accumulator.
 #[cfg(any(windows, test))]
 fn add_chunk(mix: &mut [f32], chunk: &[u8]) {
-    for (acc, b) in mix.iter_mut().zip(chunk.chunks_exact(4)) {
-        *acc += f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    for (acc, b) in mix.iter_mut().zip(chunk.as_chunks::<4>().0) {
+        *acc += f32::from_le_bytes(*b);
     }
 }
 
